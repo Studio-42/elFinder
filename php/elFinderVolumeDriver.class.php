@@ -3336,7 +3336,7 @@ abstract class elFinderVolumeDriver
             }
         }
         if (empty($file['url']) && $this->URL) {
-            $path = str_replace($this->separator, '/', substr($this->decode($hash), strlen($this->root) + 1));
+            $path = $this->pathBelowRoot($this->decode($hash));
             if ($this->encoding) {
                 $path = $this->convEncIn($path, true);
             }
@@ -3362,6 +3362,30 @@ abstract class elFinderVolumeDriver
             }
             return $ret;
         }
+    }
+
+    /**
+     * Return the path of a file below the volume root, with "/" as separator, to build its URL.
+     * The root is removed only when the path starts with it, because some drivers keep paths without the root.
+     *
+     * @param  string $path file path
+     *
+     * @return string
+     */
+    protected function pathBelowRoot($path)
+    {
+        $root = $this->root;
+        if ($path === $root) {
+            $path = '';
+        } else if ($root !== '' && substr($root, -1) === $this->separator) {
+            if (strpos($path, $root) === 0) {
+                $path = substr($path, strlen($root));
+            }
+        } else if (strpos($path, $root . $this->separator) === 0) {
+            $path = substr($path, strlen($root) + 1);
+        }
+
+        return str_replace($this->separator, '/', $path);
     }
 
     /**
@@ -4736,7 +4760,7 @@ abstract class elFinderVolumeDriver
 
             }
             if (!isset($stat['url']) && $this->URL && $this->encoding) {
-                $_path = str_replace($this->separator, '/', substr($path, strlen($this->root) + 1));
+                $_path = $this->pathBelowRoot($path);
                 $stat['url'] = rtrim($this->URL, '/') . '/' . str_replace('%2F', '/', rawurlencode((substr(PHP_OS, 0, 3) === 'WIN') ? $_path : $this->convEncIn($_path, true)));
             }
         } else {
@@ -5210,7 +5234,7 @@ abstract class elFinderVolumeDriver
             if ((!$mimes || $stat['mime'] !== 'directory') && $this->$matchMethod($name, $q, $p) !== false) {
                 $stat['path'] = $this->path($stat['hash']);
                 if ($this->URL && !isset($stat['url'])) {
-                    $path = str_replace($this->separator, '/', substr($p, strlen($this->root) + 1));
+                    $path = $this->pathBelowRoot($p);
                     if ($this->encoding) {
                         $path = str_replace('%2F', '/', rawurlencode($this->convEncIn($path, true)));
                     } else {
